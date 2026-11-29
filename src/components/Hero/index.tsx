@@ -197,7 +197,7 @@ const Content = styled(motion.div)`
 const Title = styled(motion.h1)<{ theme?: ThemeType }>`
   font-family: var(--font-heading);
   font-weight: 300;
-  /* Sized so the longest fixed line ("Ласкаво прошу у світ,") fits a 360px phone */
+  /* Sized so the longest fixed line ("де масаж стає") fits a 360px phone */
   font-size: clamp(2rem, 1.2rem + 3.4vw, 3.6rem);
   line-height: 1.15;
   letter-spacing: -0.02em;
@@ -247,7 +247,7 @@ const BenefitList = styled.ul`
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-3) var(--space-6);
   margin-top: var(--space-4);
 
   /* phones: one under another, left-aligned so the icons line up */
@@ -257,16 +257,11 @@ const BenefitList = styled.ul`
   }
 `;
 
-/* Glassy pill: icon + short outcome */
+/* Plain icon + short outcome; no pill, so they don't read as buttons */
 const Benefit = styled(motion.li)`
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 10px 18px;
-  border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(6px);
   font-size: clamp(1rem, 0.95rem + 0.3vw, 1.15rem);
   font-weight: 500;
   line-height: 1.3;
@@ -288,8 +283,6 @@ const Benefit = styled(motion.li)`
       rgba(20, 16, 13, 0.45),
       rgba(20, 16, 13, 0)
     );
-    border: none;
-    backdrop-filter: none;
   }
 `;
 
