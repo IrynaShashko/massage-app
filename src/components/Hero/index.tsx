@@ -4,12 +4,12 @@ import styled from "@emotion/styled";
 import { motion, Variants } from "framer-motion";
 
 import {
-  Activity,
   ArrowRight,
+  Feather,
   HandHeart,
+  Leaf,
   MapPin,
   Star,
-  Wind,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -28,9 +28,9 @@ import { HeroPropsType } from "./types";
 
 /* Three short outcomes, each with its own icon, in one row */
 const BENEFITS = [
-  { key: "hero_benefit_stress", icon: Wind },
+  { key: "hero_benefit_stress", icon: Leaf },
   { key: "hero_benefit_pain", icon: HandHeart },
-  { key: "hero_benefit_mobility", icon: Activity },
+  { key: "hero_benefit_mobility", icon: Feather },
 ];
 
 // Soft, unhurried reveal: gentle ease-in-out and a longer duration.
