@@ -16,12 +16,32 @@ const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
 const EASE_SPRING = "cubic-bezier(0.34, 1.56, 0.64, 1)";
 const STAGGER_MS = 45;
 
-const waterRipple = keyframes`
+/* Every few seconds the handset wobbles side to side and two rings spread
+   from the button at the same time; in between, everything rests */
+const RING_CYCLE = "4.5s";
+const RING_START = 1.5; // seconds before the first ring and wobble
+
+const phoneShake = keyframes`
+  0%, 18%, 100% {
+    transform: rotate(0deg);
+  }
+  2% { transform: rotate(-14deg); }
+  4% { transform: rotate(14deg); }
+  6% { transform: rotate(-12deg); }
+  8% { transform: rotate(12deg); }
+  10% { transform: rotate(-8deg); }
+  12% { transform: rotate(8deg); }
+  14% { transform: rotate(-3deg); }
+  16% { transform: rotate(3deg); }
+`;
+
+/* A ring grows and fades during the wobble, then stays hidden */
+const ringWave = keyframes`
   0% {
     transform: scale(1);
-    opacity: 0.45;
+    opacity: 0.7;
   }
-  100% {
+  35%, 100% {
     transform: scale(1.9);
     opacity: 0;
   }
@@ -145,22 +165,28 @@ const MainWrapper = styled.div<{ $open: boolean }>`
   justify-content: center;
   align-items: center;
 
-  &::before,
-  &::after {
-    content: "";
+  & > i {
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    background-color: var(--color-primary);
+    border: 2.5px solid var(--color-primary);
     z-index: -1;
     opacity: 0;
-    animation: ${waterRipple} 2.6s ${EASE_OUT} infinite;
+    pointer-events: none;
+    animation: ${ringWave} ${RING_CYCLE} ease-out ${RING_START}s infinite;
     animation-play-state: ${({ $open }) => ($open ? "paused" : "running")};
     visibility: ${({ $open }) => ($open ? "hidden" : "visible")};
   }
 
-  &::after {
-    animation-delay: 1.3s;
+  /* the second ring follows the first a moment later */
+  & > i:nth-of-type(2) {
+    animation-delay: ${RING_START + 0.35}s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    & > i {
+      display: none;
+    }
   }
 `;
 
@@ -195,6 +221,16 @@ const MainButton = styled.button<{ $open: boolean }>`
   &:focus-visible {
     outline-offset: 4px;
     border-radius: 50%;
+  }
+`;
+
+const ShakingPhone = styled.span<{ $paused: boolean }>`
+  display: flex;
+  animation: ${phoneShake} ${RING_CYCLE} ease-in-out ${RING_START}s infinite;
+  animation-play-state: ${({ $paused }) => ($paused ? "paused" : "running")};
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 `;
 
@@ -298,6 +334,8 @@ export const PhoneButton = () => {
       </ContactList>
 
       <MainWrapper $open={isExpanded}>
+        <i aria-hidden />
+        <i aria-hidden />
         <MainButton
           type="button"
           $open={isExpanded}
@@ -307,7 +345,9 @@ export const PhoneButton = () => {
           onClick={() => setIsExpanded((prev) => !prev)}
         >
           <MainIcon $visible={!isExpanded} $rotate={90}>
-            <IconStyled as={Phone} color="#fff" />
+            <ShakingPhone $paused={isExpanded}>
+              <IconStyled as={Phone} color="#fff" />
+            </ShakingPhone>
           </MainIcon>
           <MainIcon $visible={isExpanded} $rotate={-90}>
             <CloseIcon />

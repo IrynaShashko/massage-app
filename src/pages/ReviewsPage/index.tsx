@@ -27,6 +27,7 @@ import {
 } from "./ReviewItem";
 import { RatingInput } from "./RatingInput";
 import { Review } from "./types";
+import { pluralForm, toLocale } from "../../utils/plural";
 import { SkeletonBlock, SkeletonStack } from "../../components/Skeleton";
 
 const REVIEWS_PER_PAGE = 4;
@@ -34,14 +35,6 @@ const FORM_ID = "leave-review";
 
 /** Labels in the translations end with ":"; drop it to match other forms */
 const label = (text: string) => text.replace(/:\s*$/, "");
-
-const toLocale = (language: string) => (language === "ua" ? "uk" : language);
-
-/** "1 відгук / 3 відгуки / 5 відгуків": the app's "ua" code has no i18next plural rules */
-const pluralForm = (n: number, language: string) => {
-  const rule = new Intl.PluralRules(toLocale(language)).select(n);
-  return rule === "one" ? "one" : rule === "few" ? "few" : "many";
-};
 
 const DRAFT_KEY = REVIEW_DRAFT_KEY;
 
