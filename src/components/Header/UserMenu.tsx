@@ -110,33 +110,28 @@ const Root = styled.div`
   position: relative;
 `;
 
+/* Same frame as the language switch next to it: thin neutral border, 36px */
 const Trigger = styled.button<{ theme?: ThemeType }>`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 40px;
-  padding: 0 10px 0 4px;
+  gap: 4px;
+  height: 36px;
+  padding: 0 8px 0 2px;
   border-radius: var(--radius-full);
-  color: var(--color-primary);
-  border: 1.5px solid color-mix(in srgb, var(--color-primary) 45%, transparent);
+  color: ${(props) => props.theme.colors.text};
+  border: 1px solid ${(props) => props.theme.colors.border};
   background-color: transparent;
   transition:
     background-color 0.2s ease,
     border-color 0.2s ease;
 
   &[aria-expanded="true"] {
-    border-color: var(--color-primary);
-    background-color: color-mix(in srgb, var(--color-primary) 8%, transparent);
+    background-color: color-mix(in srgb, currentColor 6%, transparent);
   }
 
   @media (hover: hover) {
     &:hover {
-      border-color: var(--color-primary);
-      background-color: color-mix(
-        in srgb,
-        var(--color-primary) 8%,
-        transparent
-      );
+      background-color: color-mix(in srgb, currentColor 6%, transparent);
     }
   }
 `;
@@ -157,6 +152,7 @@ const Chevron = styled(ChevronDown, {
   shouldForwardProp: (prop) => prop !== "$open",
 })<{ $open: boolean }>`
   stroke-width: 2.5;
+  opacity: 0.7;
   transform: rotate(${(props) => (props.$open ? "180deg" : "0deg")});
   transition: transform 0.2s ease;
 `;

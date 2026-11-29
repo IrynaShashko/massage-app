@@ -227,6 +227,11 @@ const Accent = styled.span`
   -webkit-text-fill-color: transparent;
   /* Room for the script's swashes so the gradient never clips them */
   padding: 0.25em 0.15em 0.1em;
+  /* The title's text-shadow would show through the see-through letters and
+     muddy the gradient; a drop-shadow sits outside the coloured strokes */
+  text-shadow: none;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55))
+    drop-shadow(0 0 1px rgba(0, 0, 0, 0.4));
 `;
 
 const Lead = styled(motion.p)`
