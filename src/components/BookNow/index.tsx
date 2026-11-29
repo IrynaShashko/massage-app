@@ -61,19 +61,13 @@ const Section = styled.section`
 const Grid = styled.div`
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--space-5);
+  /* Mobile: more room between the contacts and the form below them */
+  gap: var(--space-7);
   align-items: start;
-
-  & > *:first-of-type {
-    order: 2;
-  }
 
   @media (min-width: 1024px) {
     grid-template-columns: 0.75fr 1.25fr;
-
-    & > *:first-of-type {
-      order: 0;
-    }
+    gap: var(--space-5);
   }
 `;
 
@@ -98,6 +92,11 @@ const LeftColumn = styled.div`
 const CardHeading = styled.h3<{ theme?: ThemeType }>`
   ${(props) => cardTitle(props.theme as ThemeType)}
   margin-bottom: var(--space-5);
+
+  /* Mobile: the section heading above already says "Contacts" */
+  @media (max-width: 1023px) {
+    display: none;
+  }
 `;
 
 const RightColumn = styled.div<{ theme?: ThemeType }>`

@@ -20,6 +20,14 @@ import {
   MobileBookingBar,
 } from "./components/MobileBookingBar";
 import { BookingProvider } from "./context/BookingContext";
+import { ConfirmProvider } from "./context/ConfirmContext";
+import {
+  Language,
+  loadIsDarkMode,
+  loadLanguage,
+  saveIsDarkMode,
+  saveLanguage,
+} from "./utils/preferences";
 import { ModalProvider } from "./context/ModalContext";
 import { useAuthListener } from "./hooks/useAuth";
 import { useAuthReturnRedirect } from "./hooks/useAuthReturn";
@@ -48,19 +56,9 @@ export const App: FC = () => {
 
   useAuthListener();
 
-  const [isDarkMode, setIsDarkMode] = useState(() => {
-    const savedTheme = localStorage.getItem("theme");
-    if (savedTheme === null) {
-      return (
-        window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false
-      );
-    }
-    return savedTheme === "dark";
-  });
+  const [isDarkMode, setIsDarkMode] = useState(loadIsDarkMode);
 
-  const [language, setLanguage] = useState(
-    localStorage.getItem("language") || "ua",
-  );
+  const [language, setLanguage] = useState<Language>(loadLanguage);
 
   useEffect(() => {
     if (language) {
@@ -71,17 +69,17 @@ export const App: FC = () => {
   const ThemeToggle = () => {
     setIsDarkMode((prev) => {
       const newTheme = !prev;
-      localStorage.setItem("theme", newTheme ? "dark" : "light");
+      saveIsDarkMode(newTheme);
       return newTheme;
     });
   };
 
   const LanguageToggle = () => {
     if (i18n) {
-      const newLanguage = language === "ua" ? "en" : "ua";
+      const newLanguage: Language = language === "ua" ? "en" : "ua";
       setLanguage(newLanguage);
       i18n.changeLanguage(newLanguage);
-      localStorage.setItem("language", newLanguage);
+      saveLanguage(newLanguage);
     } else {
       console.error("i18n is not initialized yet");
     }
@@ -109,83 +107,85 @@ export const App: FC = () => {
             <Router>
               <ScrollToTop />
               <ModalProvider>
-                <BookingProvider>
-                  <AuthReturnRedirect />
-                  <Header
-                    themeToggle={ThemeToggle}
-                    languageToggle={LanguageToggle}
-                    language={language}
-                    darkMode={isDarkMode}
-                  />
-                  <main style={{ flex: 1 }}>
-                    <Suspense fallback={<PageSkeleton />}>
-                      <Routes>
-                        <Route
-                          path="/"
-                          element={<HomePage language={language} />}
-                        />
-                        <Route path="/auth" element={<AuthPage />} />
-                        <Route path="/profile" element={<ProfilePage />} />
-                        <Route
-                          path="/about"
-                          element={<AboutPage language={language} />}
-                        />
-                        <Route
-                          path="/price"
-                          element={<PricePage language={language} />}
-                        />
-                        <Route
-                          path="/reviews"
-                          element={<ReviewsPage language={language} />}
-                        />
-                        <Route
-                          path="/article/*"
-                          element={<ArticlePage language={language} />}
-                        >
+                <ConfirmProvider>
+                  <BookingProvider>
+                    <AuthReturnRedirect />
+                    <Header
+                      themeToggle={ThemeToggle}
+                      languageToggle={LanguageToggle}
+                      language={language}
+                      darkMode={isDarkMode}
+                    />
+                    <main style={{ flex: 1 }}>
+                      <Suspense fallback={<PageSkeleton />}>
+                        <Routes>
                           <Route
-                            index
-                            element={<DynamicArticle language={language} />}
+                            path="/"
+                            element={<HomePage language={language} />}
+                          />
+                          <Route path="/auth" element={<AuthPage />} />
+                          <Route path="/profile" element={<ProfilePage />} />
+                          <Route
+                            path="/about"
+                            element={<AboutPage language={language} />}
                           />
                           <Route
-                            path=":slug"
-                            element={<DynamicArticle language={language} />}
+                            path="/price"
+                            element={<PricePage language={language} />}
                           />
-                        </Route>
-                        <Route
-                          path="/admin/articles"
-                          element={<AdminArticlesPage />}
-                        />
-                        <Route
-                          path="/admin/articles/new"
-                          element={<ArticleEditorPage />}
-                        />
-                        <Route
-                          path="/admin/articles/:id"
-                          element={<ArticleEditorPage />}
-                        />
-                        <Route
-                          path="/admin/schedule"
-                          element={<AdminSchedulePage />}
-                        />
-                        <Route
-                          path="/admin/reviews"
-                          element={<AdminReviewsPage />}
-                        />
-                        <Route
-                          path="/admin/reviews/new"
-                          element={<ReviewEditorPage />}
-                        />
-                        <Route
-                          path="/admin/reviews/:id"
-                          element={<ReviewEditorPage />}
-                        />
-                      </Routes>
-                    </Suspense>
-                  </main>
-                  <Footer />
-                  <MobileBookingBar />
-                  <PhoneButton />
-                </BookingProvider>
+                          <Route
+                            path="/reviews"
+                            element={<ReviewsPage language={language} />}
+                          />
+                          <Route
+                            path="/article/*"
+                            element={<ArticlePage language={language} />}
+                          >
+                            <Route
+                              index
+                              element={<DynamicArticle language={language} />}
+                            />
+                            <Route
+                              path=":slug"
+                              element={<DynamicArticle language={language} />}
+                            />
+                          </Route>
+                          <Route
+                            path="/admin/articles"
+                            element={<AdminArticlesPage />}
+                          />
+                          <Route
+                            path="/admin/articles/new"
+                            element={<ArticleEditorPage />}
+                          />
+                          <Route
+                            path="/admin/articles/:id"
+                            element={<ArticleEditorPage />}
+                          />
+                          <Route
+                            path="/admin/schedule"
+                            element={<AdminSchedulePage />}
+                          />
+                          <Route
+                            path="/admin/reviews"
+                            element={<AdminReviewsPage />}
+                          />
+                          <Route
+                            path="/admin/reviews/new"
+                            element={<ReviewEditorPage />}
+                          />
+                          <Route
+                            path="/admin/reviews/:id"
+                            element={<ReviewEditorPage />}
+                          />
+                        </Routes>
+                      </Suspense>
+                    </main>
+                    <Footer />
+                    <MobileBookingBar />
+                    <PhoneButton />
+                  </BookingProvider>
+                </ConfirmProvider>
               </ModalProvider>
             </Router>
           </ContentContainer>

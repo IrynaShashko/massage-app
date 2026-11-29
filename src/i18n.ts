@@ -2,6 +2,7 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import en from "./locales/en.json";
 import ua from "./locales/ua.json";
+import { DEFAULT_LANGUAGE, loadLanguage } from "./utils/preferences";
 
 i18n
   .use(initReactI18next as any)
@@ -14,8 +15,9 @@ i18n
         translation: ua,
       },
     },
-    lng: "ua",
-    fallbackLng: "ua",
+    // the saved language from the very first render, so "en" never flashes "ua"
+    lng: loadLanguage(),
+    fallbackLng: DEFAULT_LANGUAGE,
     interpolation: {
       escapeValue: false,
     },

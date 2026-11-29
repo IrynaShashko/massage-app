@@ -1,5 +1,7 @@
 import { FC, ReactNode } from "react";
 
+import styled from "@emotion/styled";
+
 import { ArticleAfterTitle, ArticleText } from "../../pages/ArticlePage";
 import { parseArticle } from "./parseArticle";
 
@@ -36,16 +38,43 @@ export const ArticleBody: FC<{ source: string }> = ({ source }) => (
       }
       if (block.kind === "list") {
         return (
-          <ul key={i}>
+          <BulletList key={i}>
             {block.items.map((item, j) => (
               <li key={j}>
                 <ArticleText>{inline(item)}</ArticleText>
               </li>
             ))}
-          </ul>
+          </BulletList>
         );
       }
       return <ArticleText key={i}>{inline(block.text)}</ArticleText>;
     })}
   </>
 );
+
+/* "- " lines: a gradient dot before each item, on the site and in the
+   admin preview alike */
+const BulletList = styled.ul`
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-5);
+  padding: 0;
+
+  li {
+    position: relative;
+    padding-left: var(--space-5);
+  }
+
+  li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 0.7em;
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radius-full);
+    background: var(--gradient-accent);
+  }
+`;

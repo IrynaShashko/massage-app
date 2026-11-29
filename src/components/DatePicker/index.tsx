@@ -86,7 +86,16 @@ type DatePickerProps = {
   isDateEnabled?: (isoDate: string) => boolean;
   /** yyyy-mm-dd: the day to open on when nothing is selected */
   defaultDate?: string;
+  /**
+   * Dots under days (yyyy-mm-dd → mark), e.g. for the admin: "booked" days
+   * have bookings, "free" days only have open times. Needs `markLabels`,
+   * which become the legend and are read out with the day.
+   */
+  dayMarks?: Record<string, DayMark>;
+  markLabels?: Record<DayMark, string>;
 };
+
+export type DayMark = "booked" | "free";
 
 export const DatePicker: FC<DatePickerProps> = ({
   id,
@@ -98,6 +107,8 @@ export const DatePicker: FC<DatePickerProps> = ({
   clearable = true,
   isDateEnabled,
   defaultDate,
+  dayMarks,
+  markLabels,
 }) => {
   const today = useMemo(() => startOfDay(new Date()), []);
   const selected = fromIsoDate(value);
@@ -106,6 +117,10 @@ export const DatePicker: FC<DatePickerProps> = ({
   const clamp = (date: Date) => (isDisabled(date) ? today : date);
   const isUnavailable = (date: Date) =>
     !!isDateEnabled && !isDateEnabled(toIsoDate(date));
+
+  // "Clear" only once a date is picked; the footer hides when it has nothing
+  const showClear = clearable && !!value;
+  const showToday = !isUnavailable(today);
 
   const [isOpen, setIsOpen] = useState(false);
   const [openUp, setOpenUp] = useState(false);
@@ -359,6 +374,8 @@ export const DatePicker: FC<DatePickerProps> = ({
                 const isSelected = isSameDay(date, selected);
                 const isFocused = isSameDay(date, focusedDate);
                 const unavailable = !isDisabled(date) && isUnavailable(date);
+                const mark = dayMarks?.[toIsoDate(date)];
+                const markLabel = mark && markLabels?.[mark];
                 return (
                   <Day
                     key={toIsoDate(date)}
@@ -370,9 +387,15 @@ export const DatePicker: FC<DatePickerProps> = ({
                     tabIndex={isFocused ? 0 : -1}
                     aria-selected={isSelected}
                     aria-current={isSameDay(date, today) ? "date" : undefined}
-                    aria-label={fullDate.format(date)}
+                    aria-label={
+                      markLabel
+                        ? `${fullDate.format(date)}, ${markLabel}`
+                        : fullDate.format(date)
+                    }
+                    title={markLabel || undefined}
                     $selected={isSelected}
                     $today={isSameDay(date, today)}
+                    $mark={mark}
                     onClick={() => select(date)}
                   >
                     {date.getDate()}
@@ -381,26 +404,39 @@ export const DatePicker: FC<DatePickerProps> = ({
               })}
             </DaysGrid>
 
-            <Footer>
-              {clearable ? (
-                <TextButton
-                  type="button"
-                  onClick={() => {
-                    onChange("");
-                    close();
-                  }}
-                >
-                  {labels.clear}
-                </TextButton>
-              ) : (
-                <span />
-              )}
-              {!isUnavailable(today) && (
-                <TextButton type="button" onClick={() => select(today)}>
-                  {labels.today}
-                </TextButton>
-              )}
-            </Footer>
+            {markLabels && (
+              <Legend aria-hidden>
+                {(Object.keys(markLabels) as DayMark[]).map((key) => (
+                  <span key={key}>
+                    <MarkDot $mark={key} />
+                    {markLabels[key]}
+                  </span>
+                ))}
+              </Legend>
+            )}
+
+            {(showClear || showToday) && (
+              <Footer>
+                {showClear ? (
+                  <TextButton
+                    type="button"
+                    onClick={() => {
+                      onChange("");
+                      close();
+                    }}
+                  >
+                    {labels.clear}
+                  </TextButton>
+                ) : (
+                  <span />
+                )}
+                {showToday && (
+                  <TextButton type="button" onClick={() => select(today)}>
+                    {labels.today}
+                  </TextButton>
+                )}
+              </Footer>
+            )}
           </Popover>
         )}
       </AnimatePresence>
@@ -587,11 +623,19 @@ const DaysGrid = styled.div`
   gap: 2px;
 `;
 
+/* Filled dot: has bookings; ring: only free times */
+const markDot = (mark: DayMark, color: string) =>
+  mark === "booked"
+    ? `background-color: ${color};`
+    : `box-shadow: inset 0 0 0 1.5px ${color};`;
+
 const Day = styled.button<{
   $selected: boolean;
   $today: boolean;
+  $mark?: DayMark;
   theme?: ThemeType;
 }>`
+  position: relative;
   aspect-ratio: 1;
   display: flex;
   align-items: center;
@@ -625,6 +669,22 @@ const Day = styled.button<{
     outline-offset: 1px;
   }
 
+  ${(props) =>
+    props.$mark &&
+    `
+    &::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 12%;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      transform: translateX(-50%);
+      ${markDot(props.$mark, props.$selected ? "#fff" : "var(--color-primary)")}
+    }
+  `}
+
   &:disabled,
   &[aria-disabled="true"] {
     opacity: 0.28;
@@ -636,6 +696,28 @@ const Day = styled.button<{
       background-color: transparent;
     }
   }
+`;
+
+const Legend = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  opacity: 0.75;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+`;
+
+const MarkDot = styled.i<{ $mark: DayMark }>`
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  ${(props) => markDot(props.$mark, "var(--color-primary)")}
 `;
 
 const Footer = styled.div`

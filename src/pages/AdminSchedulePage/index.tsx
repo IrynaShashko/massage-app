@@ -15,7 +15,7 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
 import { SectionContainer } from "../../App";
-import { DatePicker, fromIsoDate } from "../../components/DatePicker";
+import { DatePicker, DayMark, fromIsoDate } from "../../components/DatePicker";
 import { TimePicker } from "../../components/TimePicker";
 import {
   AdminSlot,
@@ -40,6 +40,7 @@ import {
   TopBar,
 } from "../AdminArticlesPage/shared";
 import { SkeletonRows } from "../../components/Skeleton";
+import { useConfirm } from "../../context/ConfirmContext";
 
 const DURATIONS = [30, 60, 90, 120];
 const BREAKS = [0, 10, 15, 30];
@@ -149,6 +150,16 @@ const AddSlotsForm: FC = () => {
   };
   const step = duration + pause;
 
+  /* Days that already have times: "booked" if any is taken, else "free" */
+  const dayMarks = useMemo(() => {
+    const marks: Record<string, DayMark> = {};
+    for (const slot of slots) {
+      if (slot.booking) marks[slot.day] = "booked";
+      else if (!marks[slot.day]) marks[slot.day] = "free";
+    }
+    return marks;
+  }, [slots]);
+
   const rangeInvalid = isRange && !!from && !!to && to <= from;
   const times = !from
     ? []
@@ -165,9 +176,10 @@ const AddSlotsForm: FC = () => {
   /* New times that fall inside an existing session or its break (or the
      other way round). Only a warning: Maria may still add them. */
   const block = duration + pause;
-  const dayTimes = slots
+  const daySlots = slots
     .filter((slot) => slot.day === day)
-    .map((slot) => slot.time);
+    .sort((a, b) => a.time.localeCompare(b.time));
+  const dayTimes = daySlots.map((slot) => slot.time);
   const conflicts = new Map<string, string>();
   if (day) {
     for (const time of times) {
@@ -213,6 +225,11 @@ const AddSlotsForm: FC = () => {
             }}
             locale={i18n.language === "en" ? "en-GB" : "uk-UA"}
             clearable={false}
+            dayMarks={dayMarks}
+            markLabels={{
+              booked: t("schedule_mark_booked"),
+              free: t("schedule_mark_free"),
+            }}
             labels={{
               placeholder: t("date_placeholder"),
               clear: t("date_clear"),
@@ -243,6 +260,37 @@ const AddSlotsForm: FC = () => {
           </Segmented>
         </Field>
       </AddGrid>
+
+      {day && (
+        <ExistingBox aria-live="polite">
+          <Muted>
+            {daySlots.length > 0
+              ? t("schedule_day_existing")
+              : t("schedule_day_empty")}
+          </Muted>
+          {daySlots.length > 0 && (
+            <Preview>
+              {daySlots.map((slot) => {
+                const status = slot.booking?.status ?? "free";
+                const statusLabel = t(`schedule_status_${status}`);
+                return (
+                  <ExistingChip
+                    key={slot.id}
+                    $status={status}
+                    title={statusLabel}
+                    aria-label={`${slot.time}, ${statusLabel}${
+                      slot.booking ? `, ${slot.booking.name}` : ""
+                    }`}
+                  >
+                    <strong>{slot.time}</strong>
+                    {slot.booking && <span>{slot.booking.name}</span>}
+                  </ExistingChip>
+                );
+              })}
+            </Preview>
+          )}
+        </ExistingBox>
+      )}
 
       <TimeRow>
         <Field>
@@ -369,12 +417,23 @@ const SlotRow: FC<{
   const [t] = useTranslation();
   const setStatus = useSetBookingStatus();
   const deleteSlot = useDeleteSlot();
+  const confirm = useConfirm();
   const { booking } = slot;
   const busy = setStatus.isPending || deleteSlot.isPending;
 
-  const changeStatus = (action: BookingAction, confirmKey?: string) => {
+  const changeStatus = async (
+    action: BookingAction,
+    question?: { key: string; label: string },
+  ) => {
     if (!booking) return;
-    if (confirmKey && !window.confirm(t(confirmKey, { name: booking.name })))
+    if (
+      question &&
+      !(await confirm({
+        message: t(question.key, { name: booking.name }),
+        confirmLabel: t(question.label),
+        tone: "warning",
+      }))
+    )
       return;
     setStatus.mutate(
       { id: booking.id, action },
@@ -385,14 +444,15 @@ const SlotRow: FC<{
     );
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     const message = booking
       ? t("schedule_confirm_delete_booked", {
           time: slot.time,
           name: booking.name,
         })
       : t("schedule_confirm_delete", { time: slot.time });
-    if (window.confirm(message)) deleteSlot.mutate(slot.id);
+    if (await confirm({ message, confirmLabel: t("schedule_delete") }))
+      deleteSlot.mutate(slot.id);
   };
 
   const status = booking?.status ?? "free";
@@ -444,7 +504,10 @@ const SlotRow: FC<{
               type="button"
               disabled={busy}
               onClick={() =>
-                changeStatus("decline", "schedule_confirm_decline")
+                changeStatus("decline", {
+                  key: "schedule_confirm_decline",
+                  label: "schedule_decline",
+                })
               }
             >
               <X size={16} aria-hidden />
@@ -456,7 +519,12 @@ const SlotRow: FC<{
           <GhostButton
             type="button"
             disabled={busy}
-            onClick={() => changeStatus("cancel", "schedule_confirm_cancel")}
+            onClick={() =>
+              changeStatus("cancel", {
+                key: "schedule_confirm_cancel",
+                label: "schedule_cancel",
+              })
+            }
           >
             <X size={16} aria-hidden />
             {t("schedule_cancel")}
@@ -803,6 +871,37 @@ const TimeChip = styled.span<{ $warn?: boolean }>`
     transparent
   );
   box-shadow: ${(p) => (p.$warn ? "inset 0 0 0 1.5px #e0a100" : "none")};
+`;
+
+const ExistingBox = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+`;
+
+/* Times already on the chosen day, coloured like the booking statuses */
+const ExistingChip = styled.span<{ $status: BookingStatus | "free" }>`
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  background: ${(props) => STATUS_TONE[props.$status]};
+
+  strong {
+    font-weight: 700;
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.8;
+  }
 `;
 
 const Warning = styled.p`

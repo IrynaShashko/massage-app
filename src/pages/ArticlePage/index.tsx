@@ -203,12 +203,13 @@ const PickerText = styled.span`
   flex-direction: column;
   flex: 1;
   min-width: 0;
+  font-size: var(--text-lg);
   font-weight: 700;
   line-height: 1.3;
 `;
 
 const PickerHint = styled.span`
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   font-weight: 500;
   opacity: 0.65;
 `;
@@ -317,31 +318,6 @@ const Content = styled.article<{ theme?: ThemeType }>`
 
   @media screen and (min-width: 1100px) {
     padding: var(--space-6) var(--space-7);
-  }
-
-  /* lists inside the articles */
-  ul {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    margin: var(--space-3) 0 var(--space-5);
-  }
-
-  ul li {
-    position: relative;
-    padding-left: var(--space-5);
-  }
-
-  ul li::before {
-    content: "";
-    position: absolute;
-    left: 2px;
-    top: 0.7em;
-    width: 8px;
-    height: 8px;
-    border-radius: var(--radius-full);
-    background: var(--gradient-accent);
   }
 
   strong {

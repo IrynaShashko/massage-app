@@ -1,4 +1,4 @@
-import { FC } from "react";
+import { FC, SVGProps } from "react";
 
 import styled from "@emotion/styled";
 
@@ -37,116 +37,98 @@ export const ConnectionButtons: FC<ConnectionButtonsPropsType> = ({
 }) => {
   const [t] = useTranslation();
 
+  const contacts: ContactItem[] = [
+    {
+      label: "Location",
+      href: MAPS_URL,
+      external: true,
+      icon: Location,
+      title: t("address_title"),
+      value: t("address"),
+    },
+    {
+      label: "Phone number",
+      href: PHONE_HREF,
+      icon: Phone,
+      title: t("phone_title"),
+      value: PHONE_DISPLAY,
+    },
+  ];
+
+  const messengers: ContactItem[] = [
+    {
+      label: "Open instagram",
+      href: INSTAGRAM_URL,
+      external: true,
+      icon: Instagram,
+      title: t("instagram_title"),
+      value: `@${INSTAGRAM_HANDLE}`,
+    },
+    {
+      label: "Open telegram",
+      href: TELEGRAM_URL,
+      external: true,
+      icon: Telegram,
+      title: t("telegram_title"),
+      value: `@${TELEGRAM_HANDLE}`,
+    },
+    {
+      label: "Open viber",
+      href: VIBER_URL,
+      icon: Viber,
+      title: t("viber_title"),
+      value: PHONE_DISPLAY,
+    },
+    {
+      label: "Open whatsapp",
+      href: WHATSAPP_URL,
+      external: true,
+      icon: Whatsapp,
+      title: t("whatsapp_title"),
+      value: PHONE_DISPLAY,
+    },
+  ];
+
+  const renderItem = (item: ContactItem) => (
+    <InfoItem key={item.label} menu={menu}>
+      <InfoLink
+        aria-label={item.label}
+        href={item.href}
+        {...(item.external && {
+          target: "_blank",
+          rel: "noopener noreferrer",
+        })}
+      >
+        <ButtonsItem iconColor={background} color={color}>
+          <IconStyled as={item.icon} color={color} />
+        </ButtonsItem>
+        {!menu && (
+          <InfoText>
+            <InfoTitle>{item.title}</InfoTitle>
+            <InfoDescription>{item.value}</InfoDescription>
+          </InfoText>
+        )}
+      </InfoLink>
+    </InfoItem>
+  );
+
   return (
     <ConnectionButtonContainer>
       <InfoList menu={menu}>
-        <InfoItem>
-          <InfoLink
-            aria-label="Location"
-            href={MAPS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <ButtonsItem iconColor={background} color={color}>
-              <IconStyled as={Location} color={color} />
-            </ButtonsItem>
-            {!menu && (
-              <InfoText>
-                <InfoTitle>{t("address_title")}</InfoTitle>
-                <InfoDescription>{t("address")}</InfoDescription>
-              </InfoText>
-            )}
-          </InfoLink>
-        </InfoItem>
-
-        <InfoItem>
-          <InfoLink aria-label="Phone number" href={PHONE_HREF}>
-            <ButtonsItem iconColor={background} color={color}>
-              <IconStyled as={Phone} color={color} />
-            </ButtonsItem>
-            {!menu && (
-              <InfoText>
-                <InfoTitle>{t("phone_title")}</InfoTitle>
-                <InfoDescription>{PHONE_DISPLAY}</InfoDescription>
-              </InfoText>
-            )}
-          </InfoLink>
-        </InfoItem>
-
-        <InfoItem>
-          <InfoLink
-            aria-label="Open instagram"
-            href={INSTAGRAM_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <ButtonsItem iconColor={background} color={color}>
-              <IconStyled as={Instagram} color={color} />
-            </ButtonsItem>
-            {!menu && (
-              <InfoText>
-                <InfoTitle>{t("instagram_title")}</InfoTitle>
-                <InfoDescription>@{INSTAGRAM_HANDLE}</InfoDescription>
-              </InfoText>
-            )}
-          </InfoLink>
-        </InfoItem>
-
-        <InfoItem>
-          <InfoLink
-            aria-label="Open telegram"
-            href={TELEGRAM_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <ButtonsItem iconColor={background} color={color}>
-              <IconStyled as={Telegram} color={color} />
-            </ButtonsItem>
-            {!menu && (
-              <InfoText>
-                <InfoTitle>{t("telegram_title")}</InfoTitle>
-                <InfoDescription>@{TELEGRAM_HANDLE}</InfoDescription>
-              </InfoText>
-            )}
-          </InfoLink>
-        </InfoItem>
-
-        <InfoItem>
-          <InfoLink aria-label="Open viber" href={VIBER_URL}>
-            <ButtonsItem iconColor={background} color={color}>
-              <IconStyled as={Viber} color={color} />
-            </ButtonsItem>
-            {!menu && (
-              <InfoText>
-                <InfoTitle>{t("viber_title")}</InfoTitle>
-                <InfoDescription>{PHONE_DISPLAY}</InfoDescription>
-              </InfoText>
-            )}
-          </InfoLink>
-        </InfoItem>
-
-        <InfoItem>
-          <InfoLink
-            aria-label="Open whatsapp"
-            href={WHATSAPP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <ButtonsItem iconColor={background} color={color}>
-              <IconStyled as={Whatsapp} color={color} />
-            </ButtonsItem>
-            {!menu && (
-              <InfoText>
-                <InfoTitle>{t("whatsapp_title")}</InfoTitle>
-                <InfoDescription>{PHONE_DISPLAY}</InfoDescription>
-              </InfoText>
-            )}
-          </InfoLink>
-        </InfoItem>
+        {[...contacts, ...messengers].map(renderItem)}
       </InfoList>
     </ConnectionButtonContainer>
   );
 };
+
+interface ContactItem {
+  label: string;
+  href: string;
+  external?: boolean;
+  icon: FC<SVGProps<SVGSVGElement>>;
+  title: string;
+  value: string;
+}
 
 const ButtonsItem = styled.div<{
   iconColor: string;
@@ -163,7 +145,7 @@ const ButtonsItem = styled.div<{
   }
 `;
 
-const InfoList = styled.ul<{ menu?: boolean }>`
+const InfoList = styled.ul<{ menu?: boolean; theme?: ThemeType }>`
   display: ${(props) => (props.menu ? "grid" : "flex")};
 
   ${(props) =>
@@ -176,6 +158,25 @@ const InfoList = styled.ul<{ menu?: boolean }>`
       : `
     flex-direction: column;
     gap: var(--space-4);
+
+    /* Mobile: a 3-column grid of tiles with a short caption, no values */
+    @media (max-width: 1023px) {
+      display: grid;
+      grid-template-columns: repeat(3, 88px);
+      justify-content: center;
+      gap: var(--space-5) var(--space-3);
+
+      a {
+        flex-direction: column;
+        gap: var(--space-2);
+        justify-content: flex-start;
+        text-align: center;
+      }
+
+      a p {
+        display: none;
+      }
+    }
   `}
 
   list-style: none;
@@ -202,15 +203,14 @@ const InfoLink = styled.a<{ menu?: boolean }>`
   cursor: pointer;
 
   /* Fill the tile and turn the icon white; set both explicitly so no
-     inherited fill or gradient can leave a dark icon on the teal tile */
-  @media (hover: hover) {
+     inherited fill or gradient can leave a dark icon on the teal tile.
+     Desktop only: no hover effect on mobile widths */
+  @media (hover: hover) and (min-width: 1024px) {
     &:hover > div:first-of-type {
       background: var(--color-primary);
       color: #fff;
     }
-  }
 
-  @media (hover: hover) {
     &:hover > div:first-of-type svg,
     &:hover > div:first-of-type svg * {
       fill: #fff;
@@ -246,7 +246,7 @@ export const IconStyled = styled.svg<{ theme?: ThemeType; color?: string }>`
   transition: fill 0.3s ease-in-out;
   fill: ${(props) =>
     props.color ? props.color : props.theme.colors.iconColor};
-  @media (hover: hover) {
+  @media (hover: hover) and (min-width: 1024px) {
     &:hover & {
       fill: ${(props) => props.theme.colors.text};
     }

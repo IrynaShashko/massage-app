@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { ArrowLeft, Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
@@ -24,6 +24,7 @@ import {
   TopBar,
 } from "./shared";
 import { SkeletonRows } from "../../components/Skeleton";
+import { useConfirm } from "../../context/ConfirmContext";
 
 const ArticleIcon = ({ icon }: { icon: string }) => {
   const Icon = articleIcon(icon);
@@ -35,13 +36,14 @@ const ArticleList = () => {
   const navigate = useNavigate();
   const { data: articles = [], isLoading, isError } = useArticles();
   const deleteMutation = useDeleteArticle();
+  const confirm = useConfirm();
 
-  const handleDelete = (article: Article) => {
-    if (
-      !window.confirm(t("admin_confirm_delete", { title: article.title_ua }))
-    ) {
-      return;
-    }
+  const handleDelete = async (article: Article) => {
+    const ok = await confirm({
+      message: t("admin_confirm_delete", { title: article.title_ua }),
+      confirmLabel: t("admin_delete"),
+    });
+    if (!ok) return;
     deleteMutation.mutate(article.id);
   };
 
@@ -94,12 +96,6 @@ const ArticleList = () => {
                 </div>
               </RowMain>
               <Actions>
-                <GhostLink
-                  to={`/article/${article.slug}`}
-                  aria-label={t("admin_view")}
-                >
-                  <Eye size={16} aria-hidden />
-                </GhostLink>
                 <GhostLink to={`/admin/articles/${article.id}`}>
                   <Pencil size={16} aria-hidden />
                   {t("admin_edit")}
@@ -196,7 +192,9 @@ const Status = styled.span<{ $published: boolean }>`
       : "color-mix(in srgb, var(--color-primary) 14%, transparent)"};
 `;
 
+/* Right edge, also when wrapped under the title on narrow screens */
 const Actions = styled.div`
   display: flex;
   gap: var(--space-2);
+  margin-left: auto;
 `;

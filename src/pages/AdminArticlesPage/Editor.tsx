@@ -167,7 +167,14 @@ const EditorForm: FC<{ id?: string; initial: ArticleInput }> = ({
               value={form[contentKey]}
               onChange={(e) => set(contentKey, e.target.value)}
             />
-            <Hint>{t("admin_format_hint")}</Hint>
+            <FormatHelp aria-label={t("admin_format_title")}>
+              {FORMAT_RULES.map(({ code, sampleKey, key }) => (
+                <li key={key}>
+                  <code>{sampleKey ? t(sampleKey) : code}</code>
+                  <span>{t(key)}</span>
+                </li>
+              ))}
+            </FormatHelp>
           </Field>
 
           <Field>
@@ -186,26 +193,28 @@ const EditorForm: FC<{ id?: string; initial: ArticleInput }> = ({
 
           <Field>
             <span id="article-icon-label">{t("admin_field_icon")}</span>
-            <IconGrid role="radiogroup" aria-labelledby="article-icon-label">
-              {(Object.keys(ARTICLE_ICONS) as ArticleIconKey[]).map((key) => {
-                const Icon = ARTICLE_ICONS[key];
-                const selected = form.icon === key;
-                return (
-                  <IconOption
-                    key={key}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    aria-label={key}
-                    title={key}
-                    $selected={selected}
-                    onClick={() => set("icon", key)}
-                  >
-                    <Icon size={20} aria-hidden />
-                  </IconOption>
-                );
-              })}
-            </IconGrid>
+            <IconGridWrap>
+              <IconGrid role="radiogroup" aria-labelledby="article-icon-label">
+                {(Object.keys(ARTICLE_ICONS) as ArticleIconKey[]).map((key) => {
+                  const Icon = ARTICLE_ICONS[key];
+                  const selected = form.icon === key;
+                  return (
+                    <IconOption
+                      key={key}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      aria-label={key}
+                      title={key}
+                      $selected={selected}
+                      onClick={() => set("icon", key)}
+                    >
+                      <Icon size={20} aria-hidden />
+                    </IconOption>
+                  );
+                })}
+              </IconGrid>
+            </IconGridWrap>
           </Field>
 
           <Checkbox>
@@ -341,10 +350,35 @@ const Field = styled.div<{ theme?: ThemeType }>`
   }
 `;
 
+const ICON_COUNT = Object.keys(ARTICLE_ICONS).length;
+const TILE = 44;
+const GAP = 8;
+/** width of n tiles in a row, gaps included */
+const rowWidth = (n: number) => n * TILE + (n - 1) * GAP;
+
+/* Rows of equal length: the most columns that fit and split the icons
+   evenly (e.g. 42 icons: 21, 14, 7 or 6 per row) */
+const COLUMN_OPTIONS = Array.from({ length: ICON_COUNT }, (_, i) => i + 1)
+  .filter((cols) => ICON_COUNT % cols === 0 && cols >= 3 && cols <= 21)
+  .sort((a, b) => a - b);
+
+const IconGridWrap = styled.div`
+  container-type: inline-size;
+`;
+
 const IconGrid = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  display: grid;
+  grid-template-columns: repeat(${COLUMN_OPTIONS[0] ?? 4}, ${TILE}px);
+  gap: ${GAP}px;
+
+  ${COLUMN_OPTIONS.slice(1)
+    .map(
+      (cols) => `
+  @container (min-width: ${rowWidth(cols)}px) {
+    grid-template-columns: repeat(${cols}, ${TILE}px);
+  }`,
+    )
+    .join("")}
 `;
 
 const IconOption = styled.button<{ theme?: ThemeType; $selected: boolean }>`
@@ -374,13 +408,69 @@ const IconOption = styled.button<{ theme?: ThemeType; $selected: boolean }>`
   }
 `;
 
+/* What to type, in a code chip, and what it does; one rule per line */
+const FORMAT_RULES: { code: string; sampleKey?: string; key: string }[] = [
+  {
+    code: "",
+    sampleKey: "admin_format_paragraph_sample",
+    key: "admin_format_paragraph",
+  },
+  { code: "## ", key: "admin_format_heading" },
+  {
+    code: "",
+    sampleKey: "admin_format_list_sample",
+    key: "admin_format_list",
+  },
+  {
+    code: "",
+    sampleKey: "admin_format_list_bold_sample",
+    key: "admin_format_list_bold",
+  },
+  { code: "", sampleKey: "admin_format_bold_sample", key: "admin_format_bold" },
+];
+
+const FormatHelp = styled.ul`
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  font-weight: 400;
+
+  li {
+    display: contents;
+  }
+
+  li > span {
+    opacity: 0.75;
+  }
+
+  code {
+    justify-self: start;
+    padding: 2px 8px;
+    border-radius: var(--radius-sm);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: var(--text-sm);
+    font-weight: 700;
+    white-space: pre;
+    color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  }
+`;
+
 const Hint = styled.span`
   font-size: var(--text-sm);
   font-weight: 400;
   opacity: 0.7;
 `;
 
+/* As wide as its text, not the whole form */
 const PublishHint = styled.p<{ $published: boolean }>`
+  width: fit-content;
+  max-width: calc(100% - 26px);
   margin: 0 0 var(--space-4) 26px;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
@@ -416,10 +506,4 @@ const Buttons = styled.div`
 
 const Preview = styled(Card)`
   margin-top: var(--space-5);
-
-  ul {
-    list-style: disc;
-    padding-left: var(--space-5);
-    margin: var(--space-3) 0 var(--space-5);
-  }
 `;

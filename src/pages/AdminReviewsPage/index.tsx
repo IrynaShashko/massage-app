@@ -18,16 +18,22 @@ import {
 } from "../AdminArticlesPage/shared";
 import { formatDate, RatingStars } from "../ReviewsPage/ReviewItem";
 import { SkeletonRows } from "../../components/Skeleton";
+import { useConfirm } from "../../context/ConfirmContext";
 
 const ReviewList = () => {
   const [t, i18n] = useTranslation();
   const navigate = useNavigate();
   const { data: reviews = [], isLoading, isError } = useReviews();
   const deleteMutation = useDeleteReview();
+  const confirm = useConfirm();
 
-  const handleDelete = (review: Review) => {
+  const handleDelete = async (review: Review) => {
     const name = review.user.name || "—";
-    if (!window.confirm(t("admin_confirm_delete_review", { name }))) return;
+    const ok = await confirm({
+      message: t("admin_confirm_delete_review", { name }),
+      confirmLabel: t("admin_delete"),
+    });
+    if (!ok) return;
     deleteMutation.mutate(review.id);
   };
 
@@ -65,14 +71,16 @@ const ReviewList = () => {
             <Row key={review.id}>
               <RowMain>
                 <RowHead>
+                  <HeadMeta>
+                    <RatingStars value={review.rating} />
+                    <Muted>{formatDate(review.createdAt, i18n.language)}</Muted>
+                    {review.userId && (
+                      <Badge title={t("admin_review_from_site_hint")}>
+                        {t("admin_review_from_site")}
+                      </Badge>
+                    )}
+                  </HeadMeta>
                   <strong>{review.user.name || "—"}</strong>
-                  <RatingStars value={review.rating} />
-                  <Muted>{formatDate(review.createdAt, i18n.language)}</Muted>
-                  {review.userId && (
-                    <Badge title={t("admin_review_from_site_hint")}>
-                      {t("admin_review_from_site")}
-                    </Badge>
-                  )}
                 </RowHead>
                 <Comment>{review.comment}</Comment>
               </RowMain>
@@ -147,6 +155,16 @@ const RowHead = styled.div`
   overflow-wrap: anywhere;
 `;
 
+/* Stars, date and badge on their own line at the right edge, name below */
+const HeadMeta = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2) var(--space-3);
+  width: 100%;
+`;
+
 const Muted = styled.span`
   font-size: var(--text-sm);
   opacity: 0.7;
@@ -171,7 +189,9 @@ const Comment = styled.p`
   overflow: hidden;
 `;
 
+/* Right edge, also when wrapped under the text on narrow screens */
 const Actions = styled.div`
   display: flex;
   gap: var(--space-2);
+  margin-left: auto;
 `;

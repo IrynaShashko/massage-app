@@ -32,8 +32,13 @@ const BookingContext = createContext<BookingContextType | undefined>(undefined);
 export const scrollToBookingForm = (attemptsLeft = 40) => {
   const section = document.getElementById(BOOKING_SECTION_ID);
   if (section) {
-    // Land on the section heading so the title is visible above the form
-    const target = document.getElementById(BOOKING_HEADING_ID) ?? section;
+    // Desktop: land on the section heading so the title is visible above the
+    // form. Mobile: the contacts sit between the heading and the form, so go
+    // straight to the form
+    const isMobile = window.matchMedia("(max-width: 1023px)").matches;
+    const target = isMobile
+      ? section
+      : (document.getElementById(BOOKING_HEADING_ID) ?? section);
     target.scrollIntoView({ behavior: "smooth", block: "start" });
     return;
   }
